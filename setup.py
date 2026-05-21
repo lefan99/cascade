@@ -2,7 +2,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import prep
 import sys
-from joblib import Parallel, delayed
 
 n_st = 6
 
@@ -21,6 +20,9 @@ com = np.linspace( -100e-9, 100e-9, 100)
 
 dx = x[1]-x[0]
 dcom = com[1] - com[0]
+
+
+
 
 
 
@@ -77,29 +79,38 @@ if debug_mode:
 n_q = 100
 
 
-overlaps = np.zeros( [n_st, n_st, n_q, n_q] , dtype = complex ) 
+overlap_e = np.zeros( [n_st, n_st, n_q, n_q] , dtype = complex ) 
+overlap_h = np.zeros( [n_st, n_st, n_q, n_q] , dtype = complex ) 
 
 
 
+calc_id = int(sys.argv[1])
 
+
+n_i = calc_id // 6
+n_j = calc_id % 6
 
 print("start set up")
 
 
-for n_i in range( n_st):
-    for n_j in range( n_st):
-        for i in range( n_q ):
-            print(f"\rOverlap progress: state {n_i+1}/{n_st}, target {n_j+1}/{n_st}, i={i+1}/{n_q} ", end="", flush=True)
-            for j in range( n_q ):
-                q = [kcom[i], kcom[j]]
-                ol , _ = prep.overlaps( st_k[:,:,:,n_i] , st_k[:,:,:, n_j], q, prep.alpha_e, dkcom, dkrel, dkrel)
+for i in range( n_q ):
+    for j in range( n_q ):
+        q = [kcom[i], kcom[j]]
+        ol_e , _ = prep.overlaps( st_k[:,:,:,n_i] , st_k[:,:,:, n_j], q, prep.alpha_e, dkcom, dkrel, dkrel)
+        ol_h , _ = prep.overlaps( st_k[:,:,:,n_i] , st_k[:,:,:, n_j], q, prep.alpha_h, dkcom, dkrel, dkrel)
 
-                overlaps[n_i, n_j, i, j] = ol
+        overlap_e[n_i, n_j, i, j] = ol_e
+        overlap_h[n_i, n_j, i, j] = ol_h
 
-                if debug_mode:
-                    print( q, ol) 
+        if debug_mode:
+            print( q, ol_e, ol_h) 
 
+
+
+path_h = f'/hpcwork/kk472919/cascade/overlap_h/{calc_id}.npy'
+path_e = f'/hpcwork/kk472919/cascade/overlap_e/{calc_id}.npy'
 
 print("\nOverlap calculation complete.")
-np.save( 'electron overlap' , overlaps ) 
+np.save( path_h , overlap_h ) 
+np.save( path_e , overlap_e ) 
 print('done!')
